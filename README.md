@@ -43,7 +43,7 @@ Stores original, unmodified data from the NYC Taxi and Limousine Commission.
 
 ### Silver Layer
 
-Contains cleaned, validated, and enriched trip-level records.
+Contains cleaned and validated trip records with additional calculated fields and location data.
 
 - Performs data cleaning and transformations using PySpark.
 - Handles missing values and removes duplicate records.
@@ -54,11 +54,11 @@ Contains cleaned, validated, and enriched trip-level records.
 - Generates monthly JSON data quality reports.
 - Stores processed datasets in AWS S3 using Parquet.
 
-### Gold Layer — Planned
+### Gold Layer 
 
-Contains aggregated datasets designed to answer business and analytical questions.
+Contains aggregated datasets designed to answer actionable business and analytical questions.
 
-Planned aggregations include:
+Aggregations include:
 
 - Daily and monthly trip volumes.
 - Revenue by borough.
