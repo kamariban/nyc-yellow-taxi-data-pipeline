@@ -221,3 +221,41 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AWS credentials and environment variables
+.env
+.env.*
+!.env.example
+.aws/
+credentials
+
+# Local datasets
+*.parquet
+*.csv
+*.csv.gz
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Airflow local files
+logs/
+airflow.db
+airflow.cfg
+airflow-webserver.pid
+airflow-standalone-*.pid
+
+# Spark local files
+spark-warehouse/
+metastore_db/
+derby.log
+
+# macOS files
+.DS_Store
