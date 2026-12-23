@@ -200,10 +200,15 @@ def derived_columns(df):
     # tip_percentage
     final_df =  final_df.withColumn("tip_percentage", 
                                                  f.round(f.try_divide(f.col("tip_amount"), f.col("total_amount")) * 100, 2).cast("string"))
-    
     return final_df
   
-def load(df):
+def load_silver(df,validation_report):
+    pass
+
+def load_invalid(df,validation_report):
+    pass
+
+def load_validation(validation_report):
     pass
 
 def main():
@@ -225,15 +230,16 @@ def main():
     #create new derived columns with validated df to load to silver
     silver_records = derived_columns(valid_df)
         
+    # silver layer. valid upload
+    load_silver(silver_records)
+    
     # load invalid dfs to s3 location 
-    #load()
+    load_invalid(invalid_df)
     
     # load validation reports into s3
-    #load()
+    load_validation(validation_report_json)
     
-    # silver layer. valid upload
-    #load()
-    
+ 
     spark.stop()
 
 
