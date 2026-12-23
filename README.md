@@ -28,7 +28,7 @@ This project originally started in my [Data Engineering repository](https://gith
 - Taxi zone lookup dataset containing 265 records.
 - Monthly datasets to be processed through a reusable ETL pipeline.
 
-**Project Status:** In active development, with January 2026 successfully processed through the Silver layer.
+**Project Status:** In active development, with January 2026 records successfully processed through the Silver layer.
 
 ## Medallion Architecture
 
@@ -58,7 +58,7 @@ Contains cleaned and validated trip records with additional calculated fields an
 
 Contains aggregated datasets designed to answer actionable business and analytical questions.
 
-Aggregations include:
+Aggregation ideas include:
 
 - Daily and monthly trip volumes.
 - Revenue by borough.
