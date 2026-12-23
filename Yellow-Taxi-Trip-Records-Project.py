@@ -133,9 +133,75 @@ def transform(df, taxi_zone_df):
         
     cleaned_month_df = cleaned_month_df.withColumn("payment_type_code", f.col("payment_type_code").cast('string'))\
             .replace({"0":"Flex Fare Trip/0", "1":"Credit Card/1", "2":"Cash/2", "3":"No charge/3" ,"4":"Dispute/4", "5":"Unknown/5" ,"6":"Voided trip/6"},subset= ["payment_type_code"])
-       
-    return cleaned_month_df.columns
     
+    cleaned_month_df
+       
+    return cleaned_month_df
+
+# final data validation to remove duplicate and impossible/invalid records
+def validate_taxi_records(df, year, month):
+    # check if dataset is empty
+    if df.isEmpty():
+        raise ValueError("Dataset is empty")
+
+    # remove duplicate records
+    validated_df = df.dropDuplicates()
+
+    # conditions for invalid records
+    invalid_records = f.when(
+        # check for missing pickup and dropoff timestamps
+        f.col("pickup_datetime").isNull() |
+        f.col("dropoff_datetime").isNull() |
+        # check if dropoff occurs before or at pickup
+        (f.col("dropoff_datetime") <= f.col("pickup_datetime")) |
+        f.col("trip_distance_miles").isNull() |
+        # check for impossible negative trip distances
+        (f.col("trip_distance_miles") < 0) |
+        # check for negative passenger counts
+        (f.col("passenger_count") < 0) |
+        # check if pickup is not the expected year or month
+        (f.year("pickup_datetime") != year) |
+        (f.month("pickup_datetime") != month),
+        True
+    ).otherwise(False)
+
+    # separate valid and invalid records
+    valid_df = validated_df.filter(~invalid_records)
+    invalid_df = validated_df.filter(invalid_records)
+
+    # generate validation report
+    validation_report_json = {
+        "year": int(year),
+        "month": int(month),
+        "valid_records": valid_df.count(),
+        "invalid_records": invalid_df.count()
+    }
+
+    return valid_df, invalid_df, validation_report_json
+
+def derived_columns(df):
+    final_df = df
+    final_df = final_df\
+        .withColumn("pickup_month", f.date_format("pickup_datetime", "MMMM"))\
+        .withColumn("pickup_day", f.date_format("pickup_datetime", "EEEE"))\
+        .withColumn("pickup_hour", f.hour("pickup_datetime"))
+        
+    # create new columns for trip dutation in minutes and trip average speed
+    final_df = final_df.withColumn("trip_duration_minutes",
+                                                 f.round(f.timestamp_diff("SECOND", f.col("pickup_datetime") , f.col("dropoff_datetime"))/60,2))
+    
+    #average speed in mph
+    final_df = final_df.withColumn("trip_duration_hours",f.timestamp_diff("SECOND", f.col("pickup_datetime") , f.col("dropoff_datetime"))/3600)  
+    final_df = final_df.withColumn("average_speed_mph",  
+                                                 f.round(f.try_divide(f.col("trip_distance_miles"), f.col("trip_duration_hours")),2))
+    
+    final_df =  final_df.drop("trip_duration_hours")
+    
+    # tip_percentage
+    final_df =  final_df.withColumn("tip_percentage", 
+                                                 f.round(f.try_divide(f.col("tip_amount"), f.col("total_amount")) * 100, 2).cast("string"))
+    
+    return final_df
   
 def load(df):
     pass
@@ -150,13 +216,22 @@ def main():
     # extract Bronze data and taxi lookup zones dataset
     df, taxi_zone_df = extract(spark, month)
 
-    
-    # cleaned and joined dfs to be processed in to silver layer
+    # cleaned and joined dfs to be processed into silver layer
     transformed_df = transform(df,taxi_zone_df)
-    print(transformed_df)
     
+    #generate valid and invalid dataframes and the validation report
+    valid_df, invalid_df, validation_report_json = validate_taxi_records(transformed_df, year, month)
     
-    # silver layer 
+    #create new derived columns with validated df to load to silver
+    silver_records = derived_columns(valid_df)
+        
+    # load invalid dfs to s3 location 
+    #load()
+    
+    # load validation reports into s3
+    #load()
+    
+    # silver layer. valid upload
     #load()
     
     spark.stop()
