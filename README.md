@@ -68,3 +68,11 @@ Aggregation ideas include:
 - Most popular pickup and dropoff routes.
 - Tipping behavior by payment type.
 - Monthly revenue trends.
+
+## Future Improvements
+- Expand data validation checks and reports.
+- Automate data downloads via web scraping from the NYC TLC website instead of ingesting from my local hard drive.
+- Process the remaining months of 2026 and possibly even past years for yearly cross-analysis.
+- Use Apache Airflow to schedule and manage pipeline runs.
+- Add more complex queries and aggregations to the Gold layer.
+  
