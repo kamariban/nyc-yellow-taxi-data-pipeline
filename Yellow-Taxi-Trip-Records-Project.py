@@ -5,9 +5,10 @@ import json
 import datetime as dt
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 import subprocess
-import requests
 import boto3
-from bs4 import BeautifulSoup
+import os
+import subprocess
+import calendar
 
 
 
@@ -26,25 +27,37 @@ def initialize_spark():
     return spark
               
               
-# extract raw taxi trip data from website, and load to s3 (months are labelled 01,02,03, etc.) 
-def load_to_bronze(month):
-    local_file_path = f"/Users/kamari/Documents/project_info/yellow_tripdata_2026-{month}.parquet"
-    s3_path = "s3://nyc-yellow-taxi-trip-records-2026/bronze/yellow-taxi/"
+# extract raw taxi trip data from local files, and load to s3 (months are labelled 01,02,03, etc.) 
+def load_to_bronze(year, month):
+    local_file_path = f"/Users/kamari/Documents/project_info/yellow_tripdata_{year}-{month}.parquet"
 
+    s3_path = f"s3://nyc-yellow-taxi-trip-records-2026/bronze/yellow-taxi/yellow_tripdata_{year}-{month}.parquet"
+
+    month_year = f"{calendar.month_name[int(month)]} {year}"
+
+    # check if local file exists
+    if not os.path.exists(local_file_path):
+        print(f"Local file for {month_year} does not exist.")
+        return
+
+    # check if file already exists in S3
     result = subprocess.run(
         ["aws", "s3", "ls", s3_path],
         capture_output=True,
         text=True
-    )         
-    
+    )
+
     if result.stdout:
-        print(f"{month} already exists in S3. Skipping upload.")
+        print(f"{month_year} already exists in S3. Skipping upload.")
         return
 
+    # upload to S3
     subprocess.run(
         ["aws", "s3", "cp", local_file_path, s3_path],
         check=True
-        )
+    )
+
+    print(f"Successfully uploaded {month_year} to S3.")
 
 # read data from s3 bronze
 def extract(spark, month):
