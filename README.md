@@ -58,7 +58,7 @@ Contains cleaned and validated trip records with additional calculated fields an
 
 Contains aggregated datasets designed to answer actionable business and analytical questions.
 
-Aggregations include:
+Aggregation ideas include:
 
 - Daily and monthly trip volumes.
 - Revenue by borough.
