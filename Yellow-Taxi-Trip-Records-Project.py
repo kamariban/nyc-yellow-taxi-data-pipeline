@@ -11,8 +11,6 @@ import subprocess
 import calendar
 
 
-
-
 # initialize spark session 
 def initialize_spark():
     spark = SparkSession\
@@ -140,6 +138,8 @@ def transform(df, taxi_zone_df):
 
 # final data validation to remove duplicate and impossible/invalid records
 def validate_taxi_records(df, year, month):
+    year = int(year)
+    month = int(month)
     # check if dataset is empty
     if df.isEmpty():
         raise ValueError("Dataset is empty")
@@ -171,8 +171,8 @@ def validate_taxi_records(df, year, month):
 
     # generate validation report
     validation_report_json = {
-        "year": int(year),
-        "month": int(month),
+        "year": year,
+        "month": month,
         "valid_records": valid_df.count(),
         "invalid_records": invalid_df.count()
     }
@@ -201,22 +201,53 @@ def derived_columns(df):
     final_df =  final_df.withColumn("tip_percentage", 
                                                  f.round(f.try_divide(f.col("tip_amount"), f.col("total_amount")) * 100, 2).cast("string"))
     return final_df
-  
-def load_silver(df,validation_report):
-    pass
 
+bucket = "nyc-yellow-taxi-trip-records-2026"
+
+# save cleaned, validated, and transformed records
+def load_valid(df,validation_report):
+    # extract year and month
+    year = validation_report["year"]
+    month = validation_report["month"]
+
+    # save cleaned records to S3
+    df.write.mode("errorifexists").parquet(
+        f"s3a://{bucket}/silver/yellow-taxi/year={year}/month={month:02d}/"
+    )
+
+# consists of records with broken/impossible data
 def load_invalid(df,validation_report):
-    pass
+   # extract year and month
+    year = validation_report["year"]
+    month = validation_report["month"]
 
+    # save invalid records to S3
+    df.write.mode("errorifexists").parquet(
+        f"s3a://{bucket}/invalid-records/year={year}/month={month:02d}/"
+    )
+    
+# save data quality stats
 def load_validation(validation_report):
-    pass
+    # extract year and month
+    year = validation_report["year"]
+    month = validation_report["month"]
+    # connect to S3
+    s3 = boto3.client("s3")
+    # save validation report as JSON
+    s3.put_object(
+        Bucket=bucket,
+        Key=f"quality-reports/validation_report_{year}-{month:02d}.json",
+        Body=json.dumps(validation_report, indent=4),
+        ContentType="application/json"
+    )
 
 def main():
     spark = initialize_spark()
     year = "2026"
     month = "01"
-
-    load_to_bronze(year, month)
+    
+    # extract local file and upload to s3 bronze
+    #load_to_bronze(year, month)
 
     # extract Bronze data and taxi lookup zones dataset
     df, taxi_zone_df = extract(spark, month)
@@ -231,15 +262,14 @@ def main():
     silver_records = derived_columns(valid_df)
         
     # silver layer. valid upload
-    load_silver(silver_records)
+    load_valid(silver_records, validation_report_json)
     
     # load invalid dfs to s3 location 
-    load_invalid(invalid_df)
+    load_invalid(invalid_df, validation_report_json)
     
     # load validation reports into s3
     load_validation(validation_report_json)
     
- 
     spark.stop()
 
 
