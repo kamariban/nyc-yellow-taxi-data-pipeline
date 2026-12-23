@@ -97,9 +97,46 @@ def joins(df, taxi_zone_df):
     
     
 # perform transformations on the data to prepare for it be moved to s3 silver layer
-def transform(df):
-    pass
+def transform(df, taxi_zone_df):
+    # remove and rename unnecessary columns and replace null values
+    cleaned_month_df = joins(df, taxi_zone_df)
+    cleaned_month_df = cleaned_month_df.drop('store_and_fwd_flag', 'improvement_surcharge')
+    cleaned_month_df = cleaned_month_df.withColumnsRenamed({"tpep_pickup_datetime": "pickup_datetime", "tpep_dropoff_datetime" : "dropoff_datetime", "extra" : "extra_charges", "trip_distance" : "trip_distance_miles", "payment_type":"payment_type_code"})
+    cleaned_month_df = cleaned_month_df.fillna(0, subset = ['passenger_count'])
+   
 
+    # reordered columns for easier reading
+    cleaned_month_df = cleaned_month_df.select(
+        "VendorID",
+        "pickup_datetime",
+        "dropoff_datetime",
+        "passenger_count",
+        "trip_distance_miles",
+        "PULocationID",
+        "pickup_borough",
+        "pickup_zone",
+        "DOLocationID",
+        "dropoff_borough",
+        "dropoff_zone",
+        "RatecodeID",
+        "payment_type_code",
+        "fare_amount",
+        "extra_charges",
+        "mta_tax",
+        "tip_amount",
+        "tolls_amount",
+        "congestion_surcharge",
+        "Airport_fee",
+        "cbd_congestion_fee",
+        "total_amount"
+    )
+        
+    cleaned_month_df = cleaned_month_df.withColumn("payment_type_code", f.col("payment_type_code").cast('string'))\
+            .replace({"0":"Flex Fare Trip/0", "1":"Credit Card/1", "2":"Cash/2", "3":"No charge/3" ,"4":"Dispute/4", "5":"Unknown/5" ,"6":"Voided trip/6"},subset= ["payment_type_code"])
+       
+    return cleaned_month_df.columns
+    
+  
 def load(df):
     pass
 
@@ -113,9 +150,15 @@ def main():
     # extract Bronze data and taxi lookup zones dataset
     df, taxi_zone_df = extract(spark, month)
 
-    # join taxi zones and transform
-    combined_df = joins(df, taxi_zone_df)
- 
+    
+    # cleaned and joined dfs to be processed in to silver layer
+    transformed_df = transform(df,taxi_zone_df)
+    print(transformed_df)
+    
+    
+    # silver layer 
+    #load()
+    
     spark.stop()
 
 
