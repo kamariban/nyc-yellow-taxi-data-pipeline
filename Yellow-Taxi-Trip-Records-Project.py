@@ -247,7 +247,7 @@ def main():
     month = "01"
     
     # extract local file and upload to s3 bronze
-    #load_to_bronze(year, month)
+    load_to_bronze(year, month)
 
     # extract Bronze data and taxi lookup zones dataset
     df, taxi_zone_df = extract(spark, month)
@@ -271,7 +271,6 @@ def main():
     load_validation(validation_report_json)
     
     spark.stop()
-
 
 if __name__ == "__main__":
     main()
