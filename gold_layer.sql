@@ -52,7 +52,9 @@ GROUP BY pickup_hour
 ORDER BY hourly_revenue DESC;
 
 -- 10. most-popular-routes
-SELECT pickup_zone, dropoff_zone, COUNT(*) AS route
+SELECT pickup_zone, dropoff_zone, COUNT(*) AS routes
 FROM "taxi-db"."yellow_taxi"
 GROUP BY pickup_zone, dropoff_zone
-ORDER BY route DESC;
+ORDER BY routes DESC;
+
+
